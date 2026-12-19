@@ -1,0 +1,8 @@
+# ignore files in working dir
+CBSD/CBSDfiles/*
+!CBSD/CBSDfiles/.gitkeep
+
+# ignore files by extension
+*.old
+*.bck
+
