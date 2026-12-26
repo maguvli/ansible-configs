@@ -4,10 +4,11 @@ Automated provisioning and configuration management for FreeBSD virtual environm
 
 ## Overview
 
-The repository consists of two levels:
+The repository consists of three levels:
 
-1. **CBSD (provisioning) [github.com/cbsd/cbsd](https://github.com/cbsd/cbsd):** fast deployment of clean environments (`jail` and `bhyve`) with a pre-configured base system and SSH access.
-2. **Ansible (configuration management) [github.com/ansible/ansible](https://github.com/ansible/ansible):** post-deployment system configuration and software setup across FreeBSD and Linux.
+1. **Provisioning CBSD [github.com/cbsd/cbsd](https://github.com/cbsd/cbsd):** fast deployment of clean environments (`jail` and `bhyve`) with a pre-configured base system and SSH access.
+2. **SSH key management (`./ssh_key_management.sh`):** modular `~/.ssh` configuration, key generation, deployment to hosts, and zero-downtime key rotation.
+3. **Configuration management Ansible [github.com/ansible/ansible](https://github.com/ansible/ansible):** post-deployment system configuration and software setup across FreeBSD and Linux.
 
 Makefile is the entry point - run `make help` for available targets.
 
@@ -15,12 +16,13 @@ Makefile is the entry point - run `make help` for available targets.
 
 ```text
 ./
-├── CBSD/                # CBSDfile generators and templates
+├── CBSD/                  # CBSDfile generators and templates
 │   ├── ...
-│   ├── FreeBSD.conf     # Custom pkg repository mirrors for jails
-│   └── CBSDfiles/       # Generated environment directories
-├── playbooks/           # Ansible playbooks and roles
-└── Makefile             # Build environments and run Ansible playbooks
+│   ├── FreeBSD.conf       # Custom pkg repository mirrors for jails
+│   └── CBSDfiles/         # Generated environment directories
+├── playbooks/             # Ansible playbooks and roles
+├── ssh_key_management.sh  # SSH key management utility
+└── Makefile               # Build environments and run Ansible playbooks
 ```
 
 ## System Requirements
@@ -34,16 +36,17 @@ Tested and verified on the following stack:
   - `nmdm` - virtual null-modem serial ports for VM console access;
   - `if_bridge`, `if_tap`, `if_epair` - network bridges and virtual interfaces.
 - **Build tools:** standard BSD `make` (GNU `make` optional).
-- **Host packages:** `cbsd`, `sysutils/ansible`.
+- **Host packages:** `cbsd`, `lang/python3`, `sysutils/ansible`.
 
 ## CBSD
 
-- `CBSDfile-jail.sh` - Generator of `jail` CBSDfile templates to create CBSD environments in ./CBSD/CBSDfiles/.
-- `CBSDfile-bhyve.sh` - Generator of `bhyve` CBSDfile templates to create CBSD environments in ./CBSD/CBSDfiles/.
+- `CBSDfile-jail.sh` - Generator of `jail` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
+- `CBSDfile-bhyve.sh` - Generator of `bhyve` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
+
+## SSH key management
+
+- `ssh_key_management.sh` - CLI helper to split `~/.ssh/config` into modular `*.conf` files, generate key pairs, deploy public keys to hosts, and rotate existing keys with timestamped backups (`_yymmddHHMM_old`).
 
 ## Ansible playbooks
 
-**TODO:**
-
-- ansible ssh key management
-- ansible sudo configuration
+- conf_common_sudoers.yml - ansible sudoers configuration.

@@ -1,17 +1,17 @@
 #!/bin/sh
 if [ $# -lt 4 ]; then
-    echo "Usage: $0 JAIL_NAME ROOTPWD WORKUSER WORKPWD [AUTO_START:default=0|1]"
+    echo "Usage: $0 <JAIL_NAME> <ROOTPWD> <WORKUSER> <WORKPWD> [AUTO_START:default=0|1]"
     exit 1
 fi
 
 JAIL_NAME=$1
-ROOTPWD=$(openssl passwd -6 $2 | tr -d '\n' | openssl base64)
+ROOTPWD=$(openssl passwd -6 $2 | tr -d '\n' | b64encode -r -)
 WORKUSER=$3
-WORKPWD=$(openssl passwd -6 $4 | tr -d '\n' | openssl base64)
+WORKPWD=$(openssl passwd -6 $4 | tr -d '\n' | b64encode -r -)
 
 AUTO_START=0
 if [ -n "${5:-}" ] && [ "${5:-}" != "0" ]; then
-  AUTO_START=1
+    AUTO_START=1
 fi
 
 J_DOMAIN=$(hostname -d)
@@ -70,8 +70,8 @@ sshd_enable="YES"
 
     jexec <<__EOJEXEC__
 pw groupadd sudo
-echo '${ROOTPWD}' | base64 --decode | pw usermod -u 0 -H 0
-echo '${WORKPWD}' | base64 --decode | pw useradd -n ${WORKUSER} -m -s /bin/sh -g wheel -G sudo -c 'Administrator' -H 0
+echo '${ROOTPWD}' | b64decode -r | pw usermod -u 0 -H 0
+echo '${WORKPWD}' | b64decode -r | pw useradd -n ${WORKUSER} -m -M 0750 -s /bin/sh -G wheel,sudo -c 'Administrator' -H 0
 cp /usr/share/examples/etc/make.conf /etc/
 echo "PKG_FILESITE = false;" >> /usr/local/etc/pkg.conf
 env ASSUME_ALWAYS_YES=yes pkg update

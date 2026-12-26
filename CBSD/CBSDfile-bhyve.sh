@@ -1,6 +1,6 @@
 #!/bin/sh
 if [ $# -lt 9 ]; then
-    echo "Usage: $0 BHYVE_NAME VM_CPUS VM_RAM VM_IMAGE_SIZE VM_OS VM_PROFILE VM_INTERFACE WORKUSER WORKPWD [AUTO_START:defualt=0|1]"
+    echo "Usage: $0 <BHYVE_NAME> <VM_CPUS> <VM_RAM> <VM_IMAGE_SIZE> <VM_OS> <VM_PROFILE> <VM_INTERFACE> <WORKUSER> <WORKPWD> [AUTO_START:defualt=0|1]"
     exit 1
 fi
 
