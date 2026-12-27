@@ -49,4 +49,4 @@ Tested and verified on the following stack:
 
 ## Ansible playbooks
 
-- conf_common_sudoers.yml - ansible sudoers configuration.
+- `conf_common_sudoers.yml` - Common `sudoers` configuration. Accepts `hosts` as a comma/space-separated list and `root_password` for `su` fallback.

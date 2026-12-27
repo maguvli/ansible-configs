@@ -1,0 +1,97 @@
+---
+- name: Configure common sudoers
+  hosts: "{{ hosts }}"
+  gather_facts: false
+  vars:
+    timestamp: "{{ '%y%m%d%H%M%S' | strftime }}"
+
+  tasks:
+    - name: Detect privilege escalation method
+      raw: sudo -n true
+      register: _sudo_check
+      failed_when: false
+      changed_when: false
+    
+    - name: Set become method dynamically per host
+      set_fact:
+        ansible_become_method: "{{ 'sudo' if _sudo_check.rc == 0 else 'su' }}"
+        # Disable pipelining when falling back to password-based 'su' to prevent prompt hangs
+        ansible_ssh_pipelining: "{{ true if _sudo_check.rc == 0 else false }}"
+        ansible_become_password: "{{ root_password | default(omit) }}"
+    
+    - name: Gather OS facts
+      setup:
+      become: false
+    
+    - name: Set OS-specific sudoers paths
+      set_fact:
+        sudoers_dir: "{{ {'Linux': '/etc', 'NetBSD': '/usr/pkg/etc'}.get(ansible_facts['system'], '/usr/local/etc') }}"
+        root_group: "{{ 'root' if ansible_facts['system'] == 'Linux' else 'wheel' }}"
+        target_user: "{{ ansible_facts['user'] | default(ansible_facts['user_id']) }}"
+    
+    - name: Check 'sudo' group exists
+      group:
+        name: sudo
+        state: present
+      become: true
+    
+    - name: Check administrative user belong to 'sudo' group
+      user:
+        name: "{{ target_user }}"
+        groups: sudo
+        append: true
+      become: true
+    
+    - name: Backup sudoers
+      copy:
+        remote_src: true
+        src: "{{ sudoers_dir }}/sudoers"
+        dest: "{{ sudoers_dir }}/sudoers_{{ timestamp }}.bak"
+        owner: root
+        group: "{{ root_group }}"
+        mode: "0440"
+      become: true
+
+    - name: Check sudoers has includedir sudoers.d
+      lineinfile:
+        path: "{{ sudoers_dir }}/sudoers"
+        regexp: '^#?@includedir\s+{{ sudoers_dir }}/sudoers\.d'
+        line: "@includedir {{ sudoers_dir }}/sudoers.d"
+        validate: "visudo -cf %s"
+      become: true
+    
+    - name: Check sudoers.d directory exists
+      file:
+        path: "{{ sudoers_dir }}/sudoers.d"
+        state: directory
+        owner: root
+        group: "{{ root_group }}"
+        mode: "0750"
+      become: true
+    
+    - name: Deploy common unified policy
+      copy:
+        dest: "{{ sudoers_dir }}/sudoers.d/10-common-defaults"
+        owner: root
+        group: "{{ root_group }}"
+        mode: "0440"
+        validate: "visudo -cf %s"
+        content: |
+          Defaults env_reset
+          Defaults secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+          Defaults timestamp_timeout=240
+          Defaults use_pty
+      become: true
+
+    - name: Deploy sudo group policy
+      copy:
+        dest: "{{ sudoers_dir }}/sudoers.d/20-group-sudo"
+        owner: root
+        group: "{{ root_group }}"
+        mode: "0440"
+        validate: "visudo -cf %s"
+        content: |
+          Defaults:%sudo !requiretty
+          
+          %sudo ALL=(ALL:ALL) NOPASSWD: ALL
+      become: true

@@ -44,6 +44,7 @@ bhyve_${BHYVE_NAME}()
     interface="${VM_INTERFACE}"
     ip4_addr="DHCP"
     ip4_gw="${IP4_GW}"
+    host_hostname="${BHYVE_NAME}.${B_DOMAIN}"
     fqdn="${BHYVE_NAME}.${B_DOMAIN}"
 
     ci_jname="${BHYVE_NAME}"

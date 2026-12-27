@@ -27,9 +27,9 @@ quiet=0
 jail_${JAIL_NAME}()
 {
     profile="default"
+    interface="auto"
     ip4_addr="DHCP"
     host_hostname="${JAIL_NAME}.${J_DOMAIN}"
-    interface="auto"
     ver="native"
     allow_devfs=1
     allow_fusefs=1
