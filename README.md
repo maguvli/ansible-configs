@@ -40,8 +40,8 @@ Tested and verified on the following stack:
 
 ## CBSD
 
-- `CBSDfile-jail.sh` - Generator of `jail` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
-- `CBSDfile-bhyve.sh` - Generator of `bhyve` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
+- `CBSDfile-jail.sh` - generator of `jail` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
+- `CBSDfile-bhyve.sh` - generator of `bhyve` CBSDfile templates to create CBSD environments in `./CBSD/CBSDfiles/`.
 
 ## SSH key management
 
@@ -49,4 +49,5 @@ Tested and verified on the following stack:
 
 ## Ansible playbooks
 
-- `conf_common_sudoers.yml` - Common `sudoers` configuration. Accepts `hosts` as a comma/space-separated list and `root_password` for `su` fallback.
+- `conf_common_sudoers.yml` - common `sudoers` configuration. Accepts `hosts` as a comma/space-separated list and `root_password` for `su` fallback.
+- `run_tasks.yml` - apply selected role tasks to hosts. Accepts `hosts` and `tasks` as a comma/space-separated lists.

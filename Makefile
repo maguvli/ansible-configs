@@ -3,27 +3,29 @@ SSH_KEY_MANAGEMENT?=./ssh_key_management.sh
 KEY_TYPE?=ed25519
 
 .SHELL: name=sh path=/bin/sh
-.PHONY: help ssh-setup ssk-key-list ssh-key-gen ssh-key-copy ssh-key-rotate newjail rmjail check_jail list-bhyve-cloud list-bhyve-iso newbhyve rmbhyve check_bhyve ansible
+.PHONY: help ssh-setup ssk-key-list ssh-key-gen ssh-key-copy ssh-key-rotate newjail rmjail check_jail list-bhyve-cloud list-bhyve-iso newbhyve rmbhyve check_bhyve ansible-sudoers ansible-tasks
 
 help:
 	@echo "Configuration management:"
-	@echo " - - - ssh keys management"
+	@printf "\n - - - ssh keys management\n"
 	@echo "ssh-setup"
 	@echo "ssh-key-list"
 	@echo "ssh-key-gen KEY_NAME=<name> [KEY_TYPE=ed25519 | ecdsa | ecdsa-sk | ed25519-sk | rsa]"
 	@echo "ssh-key-copy KEY_NAME=<file_name> HOSTS=\"<user@host1[:port[:alias]] ... user@hostN[:port[:alias]]>\""
 	@echo "ssh-key-rotate KEY_NAME=<file_name>"
-	@echo " - - - jail"
-	@echo "newjail JAIL_NAME=<name> ROOTPWD=<root_password> WORKUSER=<login> WORKPWD=<password> [AUTO_START=0|1]"
+	@printf "\n - - - jail\n"
+	@echo "newjail JAIL_NAME=<name> ROOTPWD=<root_password> WORKUSER=<login> WORKPWD=<password> [AUTO_START=0 | 1]"
 	@echo "rmjail JAIL_NAME=<name>"
-	@echo " - - - bhyve"
+	@printf "\n - - - bhyve\n"
 	@echo "list-bhyve-cloud"
 	@echo "list-bhyve-iso"
 	@echo "newbhyve BHYVE_NAME=<name> VM_CPUS=<1...> VM_RAM=<1g...> VM_IMAGE_SIZE=<1g...> VM_OS=<linux> VM_PROFILE=<ex.:cloud-Debian-13-x86_64> \
-	VM_INTERFACE=<ex.:cbsdbr0> WORKUSER=<login> WORKPWD=<password> [AUTO_START=0|1]"
+	VM_INTERFACE=<ex.:cbsdbr0> WORKUSER=<login> WORKPWD=<password> [AUTO_START=0 | 1]"
 	@echo "rmbhyve BHYVE_NAME=<name>"
-	@echo " - - - ansible"
-	@echo "ansible-sudo HOSTS=<host1,...> ROOTPWD=<password>"
+	@printf "\n - - - ansible\n"
+	@echo "ansible-sudoers HOSTS=<host1 ...> ROOTPWD=<password>"
+	@echo "ansible-tasks HOSTS=<host1 ...> TASKS=<task1 ...> VARS=<var_name1=value1 ... var_nameN=valueN>"
+	@echo
 
 ssh-setup:
 	@$(SSH_KEY_MANAGEMENT) setup
@@ -84,6 +86,20 @@ rmbhyve: check_bhyve
 check_bhyve:
 	@test -n "$(BHYVE_NAME)" || { echo "'BHYVE_NAME' is required" >&2; exit 1; }
 
-ansible-sudo:
+ansible-sudoers:
+	@test -n "$(HOSTS)" || { echo "Error: HOSTS is required" >&2; exit 1; }
 	@HOST_LIST=$$(printf '%s' "$(HOSTS)" | tr ' ' ','); \
-	ansible-playbook -i "$${HOST_LIST}," -e "hosts=$${HOST_LIST}" -e "root_password=$(ROOTPWD)" playbooks/conf_common_sudoers.yml
+	ansible-playbook -i "$${HOST_LIST}," \
+	-e "hosts=$${HOST_LIST}" \
+	-e "root_password=$(ROOTPWD)" \
+	playbooks/conf_common_sudoers.yml
+
+ansible-tasks:
+	@test -n "$(HOSTS)" || { echo "Error: HOSTS is required" >&2; exit 1; }
+	@test -n "$(TASKS)" || { echo "Error: TASKS is required" >&2; exit 1; }
+	@HOST_LIST=$$(printf '%s' "$(HOSTS)" | tr ' ' ','); \
+	ansible-playbook -i "$${HOST_LIST}," \
+	-e "hosts=$${HOST_LIST}" \
+	-e "tasks=$(TASKS)" \
+	-e "$(VARS)" \
+	playbooks/run_tasks.yml

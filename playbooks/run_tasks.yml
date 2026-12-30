@@ -1,0 +1,19 @@
+---
+- name: Run selected role tasks
+  hosts: "{{ hosts }}"
+  become: true
+  vars:
+    _tasks_list: "{{ tasks.replace(',', ' ').split() if (tasks is string) else (tasks | default([])) }}"
+
+  tasks:
+    - name: Run task from OS role or common_nix
+      include_role:
+        name: "{{ target_role }}"
+        tasks_from: "{{ task_item }}"
+      vars:
+        os_role: "{{ ansible_facts['os_family'] | lower }}"
+        os_task_file: "{{ playbook_dir }}/roles/{{ os_role }}/tasks/{{ task_item }}.yml"
+        target_role: "{{ os_role if (os_task_file is file) else 'common_nix' }}"
+      loop: "{{ _tasks_list }}"
+      loop_control:
+        loop_var: task_item

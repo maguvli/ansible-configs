@@ -1,0 +1,60 @@
+---
+- name: Prompt for user login
+  pause:
+    prompt: "Enter existing user login: "
+    echo: true
+  register: _user_login
+  when: ch_login is not defined
+  run_once: true
+
+- name: Set user login
+  set_fact:
+    _ch_login: "{{ ch_login | default(_user_login.user_input | default('') | trim) }}"
+
+- name: Validate user login
+  assert:
+    that:
+      - _ch_login | length > 0
+    fail_msg: "Error: user login cannot be empty!"
+
+- name: Prompt for new user password
+  pause:
+    prompt: "Enter new password for '{{ _ch_login }}' (input hidden): "
+    echo: false
+  register: _user_password
+  when: ch_password is not defined
+  run_once: true
+
+- name: Repeat new user password
+  pause:
+    prompt: "Repeat new password for '{{ _ch_login }}' (input hidden): "
+    echo: false
+  register: _user_repassword
+  when: ch_password is not defined
+  run_once: true
+
+- name: Set user password variables
+  set_fact:
+    _ch_password: "{{ ch_password | default(_user_password.user_input | default('')) }}"
+    _ch_repassword: "{{ ch_password | default(_user_repassword.user_input | default('')) }}"
+  no_log: true
+
+- name: Validate non-empty password
+  assert:
+    that:
+      - _ch_password | length > 0
+    fail_msg: "Error: new user password cannot be empty!"
+
+- name: Validate password confirmation
+  assert:
+    that:
+      - _ch_password == _ch_repassword
+    fail_msg: "Error: passwords do not match!"
+  when: ch_password is not defined
+
+- name: Update user password
+  user:
+    name: "{{ _ch_login }}"
+    password: "{{ _ch_password | password_hash('sha512') }}"
+    update_password: always
+  no_log: true
